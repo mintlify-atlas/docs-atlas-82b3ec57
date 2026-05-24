@@ -1,0 +1,111 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "ByteNet Max",
+  "projectDescription": "A high-performance Roblox networking library that extends ByteNet with buffer-based serialization and query (RemoteFunction) support for blazing-fast client-server communication.",
+  "theme": "luma",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/namespaces",
+              "concepts/packets",
+              "concepts/queries"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/reliability",
+              "guides/listener-management",
+              "guides/performance"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Library Functions",
+            "pages": [
+              "api/define-namespace",
+              "api/define-packet",
+              "api/define-query"
+            ]
+          },
+          {
+            "group": "Data Types",
+            "pages": [
+              "api/data-types/primitives",
+              "api/data-types/composites",
+              "api/data-types/auto"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Buffer-based serialization for minimal memory and fast data transfer",
+    "Queries (RemoteFunctions) with typed request/response payloads",
+    "Packets (RemoteEvents) with reliable and unreliable delivery modes",
+    "Namespaces for organizing packets and queries",
+    "Auto data type for rapid prototyping without explicit type selection",
+    "Listener management: listen, listenOnce, disconnectAll, and disconnect",
+    "Strict Luau type-checking support",
+    "Zero external dependencies — published on Wally and Roblox Creator Store"
+  ],
+  "publicApiSurface": [
+    "ByteNetMax.defineNamespace(name, fn)",
+    "ByteNetMax.definePacket({ value, reliabilityType?, callbackBehavior? })",
+    "ByteNetMax.defineQuery({ request, response, callbackBehavior? })",
+    "packet.send(data)",
+    "packet.sendTo(data, player)",
+    "packet.sendToAll(data)",
+    "packet.sendToList(data, players)",
+    "packet.sendToAllExcept(data, except)",
+    "packet.listen(callback) -> disconnect()",
+    "packet.listenOnce(callback) -> disconnect()",
+    "packet.disconnectAll()",
+    "packet.wait()",
+    "query.invoke(request)",
+    "query.listen(callback) -> disconnect()",
+    "query.listenOnce(callback) -> disconnect()",
+    "query.disconnectAll()",
+    "query.wait()",
+    "ByteNetMax.auto",
+    "ByteNetMax.struct({ [field]: dataType })",
+    "ByteNetMax.array(dataType)",
+    "ByteNetMax.map(keyType, valueType)",
+    "ByteNetMax.optional(dataType)",
+    "ByteNetMax.uint8 / uint16 / uint32",
+    "ByteNetMax.int8 / int16 / int32",
+    "ByteNetMax.float32 / float64",
+    "ByteNetMax.bool",
+    "ByteNetMax.string",
+    "ByteNetMax.vec2 / vec3",
+    "ByteNetMax.color3",
+    "ByteNetMax.cframe",
+    "ByteNetMax.buff",
+    "ByteNetMax.inst",
+    "ByteNetMax.unknown",
+    "ByteNetMax.nothing",
+    "ByteNetMax.playerName",
+    "ByteNetMax.playerIdentifier"
+  ]
+}

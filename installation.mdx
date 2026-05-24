@@ -1,0 +1,83 @@
+---
+title: "Installing ByteNet Max in your Roblox project"
+description: "Add ByteNet Max to a Roblox project using Wally (for Rojo-based toolchains) or directly from the Roblox Creator Store. Covers both methods step by step."
+---
+
+ByteNet Max can be installed in two ways: through **Wally**, the Roblox package manager suited for projects using a Rojo-based toolchain, or directly from the **Roblox Creator Store** for standard place-file workflows. This page walks through both methods and shows you how to require the module once it is in your project.
+
+<Warning>
+ByteNet Max **must** be required on **both the server and the client**. Skipping this on either side leaves critical dependencies uninitialized and will cause networking to break. See the require step in each method below.
+</Warning>
+
+<Tabs>
+  <Tab title="Wally">
+    <Steps>
+      <Step title="Add ByteNet Max to wally.toml">
+        Open your project's `wally.toml` file and add the following line under `[dependencies]`:
+
+        ```toml wally.toml
+        [dependencies]
+        ByteNetMax = "elitriare/bytenet-max@0.2.7"
+        ```
+      </Step>
+      <Step title="Install packages">
+        Run the Wally install command in your project root. This downloads ByteNet Max into the `Packages/` directory.
+
+        ```bash
+        wally install
+        ```
+      </Step>
+      <Step title="Sync with Rojo">
+        If you use Rojo, sync your project so the `Packages/` folder appears in `ReplicatedStorage` (or wherever your `wally.toml` maps it):
+
+        ```bash
+        rojo serve
+        ```
+      </Step>
+      <Step title="Require ByteNet Max">
+        Create a shared ModuleScript (for example in `ReplicatedStorage`) that requires and returns ByteNet Max. Use this module from both server and client scripts.
+
+        ```lua
+        local ReplicatedStorage = game:GetService("ReplicatedStorage")
+        local ByteNetMax = require(ReplicatedStorage.Packages.ByteNetMax)
+
+        return ByteNetMax
+        ```
+
+        Require your namespace modules from both a `Script` (server) and a `LocalScript` (client) to ensure both sides initialize correctly.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Roblox Creator Store">
+    <Steps>
+      <Step title="Get the asset from the Creator Store">
+        Open the [ByteNet Max asset page](https://create.roblox.com/store/asset/81428213632345/ByteNet-Max) on the Roblox Creator Store (asset ID `81428213632345`) and click **Get** to add it to your inventory.
+      </Step>
+      <Step title="Insert into your place">
+        In Roblox Studio, open the **Toolbox**, find ByteNet Max in your inventory, and insert it into your place. Place the module inside `ReplicatedStorage` so both the server and client can access it.
+      </Step>
+      <Step title="Require ByteNet Max">
+        Reference the module by its location in the data model:
+
+        ```lua
+        local ReplicatedStorage = game:GetService("ReplicatedStorage")
+        local ByteNetMax = require(ReplicatedStorage.ByteNetMax)
+        ```
+
+        Require your namespace modules from both a `Script` (server) and a `LocalScript` (client) to ensure both sides initialize correctly.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Require path pattern
+
+Regardless of installation method, the pattern for using ByteNet Max in your namespace modules is:
+
+```lua
+local ByteNetMax = require(path.to.ByteNetMax)
+```
+
+Replace `path.to.ByteNetMax` with the actual instance path for your project structure (for example, `ReplicatedStorage.Packages.ByteNetMax` for Wally, or `ReplicatedStorage.ByteNetMax` for Creator Store).
+
+Once installed, follow the [Quickstart](/quickstart) to define your first namespace, packet, and query.

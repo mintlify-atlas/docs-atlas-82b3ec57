@@ -1,0 +1,122 @@
+---
+title: 'Queries: typed request/response calls in ByteNet Max'
+description: 'Queries give you a RemoteFunction-style request/response flow with full buffer serialization, strong typing on both the request and response, and a clean disconnect API.'
+---
+
+Queries are ByteNet Max's answer to `RemoteFunction`. Where packets are fire-and-forget, a query lets a client send a typed request to the server and yield until the server returns a typed response. Both the request and the response are serialized into binary buffers before they cross the network, keeping the payload as compact as possible. This makes queries the right choice whenever you need data back from the server — fetching a player's stats, requesting inventory contents, or any other read operation.
+
+## Defining a query
+
+Queries are defined inside a namespace using `ByteNetMax.defineQuery`. You must provide both a `request` type and a `response` type.
+
+```lua
+local ByteNetMax = require(path.to.ByteNetMax)
+
+return ByteNetMax.defineNamespace("PlayerData", function()
+    return {
+        queries = {
+            GetCoins = ByteNetMax.defineQuery({
+                request = ByteNetMax.struct({
+                    message = ByteNetMax.string,
+                }),
+                response = ByteNetMax.struct({
+                    coins = ByteNetMax.uint8,
+                }),
+            }),
+        },
+    }
+end)
+```
+
+Both `request` and `response` are required fields. ByteNet Max uses them to build separate serializers for each direction of the call.
+
+## Query API
+
+### Client-side method
+
+| Method | Signature | Description |
+|---|---|---|
+| `invoke` | `invoke(request) -> response` | Send the request to the server and yield until the response arrives. Returns the deserialized response. |
+
+### Server-side methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `listen` | `listen(callback) -> disconnect` | Register a handler. The callback receives the request data and the player, and must return the response. Returns a function that disconnects the listener when called. |
+| `listenOnce` | `listenOnce(callback) -> disconnect` | Register a handler that runs exactly once, then disconnects automatically. |
+| `disconnectAll` | `disconnectAll()` | Remove every handler registered through `listen` or `listenOnce`. |
+| `wait` | `wait() -> data, player` | Yield the current thread until the next query arrives, then return the request data and the player. |
+
+<Warning>
+`invoke` is **client-only**. Calling it from a server Script will error. If you need the server to push data to clients, use a packet with `sendTo` or `sendToAll` instead.
+</Warning>
+
+## The disconnect pattern
+
+`listen` and `listenOnce` both return a disconnect function. Assign the return value to a variable and call it when you want to remove that specific listener:
+
+```lua
+local QueryModule = require(game.ReplicatedStorage.QueryModule)
+
+local disconnect = QueryModule.queries.GetCoins.listen(function(data, player)
+    print(data.message)
+    return { coins = player.leaderstats.Coins.Value }
+end)
+
+-- Later, when you want to stop handling this query:
+disconnect()
+```
+
+To clear every handler at once:
+
+```lua
+QueryModule.queries.GetCoins.disconnectAll()
+```
+
+## Complete end-to-end example
+
+**Query ModuleScript** (`ReplicatedStorage/QueryModule`):
+
+```lua
+local ByteNetMax = require(path.to.ByteNetMax)
+
+return ByteNetMax.defineNamespace("PlayerData", function()
+    return {
+        queries = {
+            GetCoins = ByteNetMax.defineQuery({
+                request = ByteNetMax.struct({
+                    message = ByteNetMax.string,
+                }),
+                response = ByteNetMax.struct({
+                    coins = ByteNetMax.uint8,
+                }),
+            }),
+        },
+    }
+end)
+```
+
+**Server Script** — register a handler that returns data:
+
+```lua
+local QueryModule = require(game.ReplicatedStorage.QueryModule)
+
+QueryModule.queries.GetCoins.listen(function(data, player)
+    print(data.message) -- "Can I please get the coins value?"
+    return { coins = player.leaderstats.Coins.Value }
+end)
+```
+
+**LocalScript** — invoke the query and use the response:
+
+```lua
+local QueryModule = require(game.ReplicatedStorage.QueryModule)
+
+local result = QueryModule.queries.GetCoins.invoke({
+    message = "Can I please get the coins value?",
+})
+
+print(result.coins) -- the value returned by the server
+```
+
+`invoke` yields the LocalScript until the server handler returns, so `result` is always the fully deserialized response — no callbacks or events needed on the client side.

@@ -1,133 +1,61 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "ByteNet Max: Buffer-based Roblox networking"
+description: "ByteNet Max is a high-performance Roblox networking library with buffer serialization, typed packets, and query (RemoteFunction) support built for speed."
 ---
 
-## Setting up
+ByteNet Max is an upgraded Roblox networking library built on top of ByteNet. It uses buffer serialization to minimize memory usage and maximize data transfer speed, and adds first-class support for **queries** — a typed, asynchronous equivalent of `RemoteFunction` that ByteNet does not provide. Whether you're syncing player state, handling user input, or requesting server data, ByteNet Max gives you a simple, type-safe API to do it efficiently.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add ByteNet Max to your Roblox project via Wally or the Creator Store
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Send your first packet and query in under five minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Core Concepts" icon="book" href="/concepts/namespaces">
+    Understand namespaces, packets, and queries before building
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/define-namespace">
+    Full reference for every function, data type, and option
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Why ByteNet Max?
 
-Everything you need to create world-class documentation.
+ByteNet Max serializes all network data into binary buffers before sending it over the wire. This means less memory pressure, smaller payloads, and faster round-trips compared to libraries that send Lua tables directly. On top of ByteNet's proven packet system, ByteNet Max adds **queries** — a request/response pattern with typed payloads that replaces the error-prone `RemoteFunction` API.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Packets" icon="arrow-right" href="/concepts/packets">
+    Typed one-way messages (RemoteEvent equivalent) with reliable and unreliable modes
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Queries" icon="arrow-right-arrow-left" href="/concepts/queries">
+    Typed request/response calls (RemoteFunction equivalent) from client to server
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Data Types" icon="shapes" href="/api/data-types/primitives">
+    20+ built-in serializers covering numbers, strings, vectors, structs, and more
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Performance guide" icon="gauge-high" href="/guides/performance">
+    Tips for choosing the right data types and reliability modes
   </Card>
-</Columns>
+</CardGroup>
 
-## Make your content agent ready
+## How it works
 
-Make your docs work for humans and AI agents alike.
+<Steps>
+  <Step title="Install ByteNet Max">
+    Add the package to your project using [Wally](/installation#wally) or grab it from the [Roblox Creator Store](/installation#creator-store).
+  </Step>
+  <Step title="Define a namespace">
+    Create a shared ModuleScript that defines your packets and queries using `ByteNetMax.defineNamespace`.
+  </Step>
+  <Step title="Require on both sides">
+    Require the namespace ModuleScript on both the server and the client to initialize network dependencies.
+  </Step>
+  <Step title="Send and listen">
+    Call `.send()` or `.invoke()` from the client, and `.listen()` on the server to handle incoming data.
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  You **must** require your namespace ModuleScript on both the server and the client. ByteNet Max uses this to synchronize packet and query IDs across the network boundary.
+</Note>

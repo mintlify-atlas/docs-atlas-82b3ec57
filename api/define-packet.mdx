@@ -1,0 +1,140 @@
+---
+title: "definePacket — typed RemoteEvent channel with buffer serialization"
+description: "Creates a buffer-serialized RemoteEvent channel with send, listen, and disconnect methods, scoped to either server or client by run context."
+---
+
+`definePacket` defines a one-way network packet — the ByteNet Max equivalent of a Roblox `RemoteEvent`. You describe the payload shape with a data type serializer and ByteNet Max handles all buffer writes and reads automatically. The returned object exposes different send methods depending on whether the code runs on the server or the client; calling the wrong method on the wrong side throws an error.
+
+## Signature
+
+```lua
+ByteNetMax.definePacket(props: packetProps<T>) -> PacketDef<T>
+```
+
+## Parameters
+
+<ParamField path="props" type="packetProps" required>
+  A configuration table describing the packet.
+
+  <Expandable title="packetProps fields">
+    <ParamField path="props.value" type="dataType" required>
+      The data type serializer that describes the packet payload. Use any built-in type (`ByteNetMax.string`, `ByteNetMax.uint8`, etc.) or compose them with `ByteNetMax.struct(...)`, `ByteNetMax.array(...)`, `ByteNetMax.optional(...)`, and so on.
+    </ParamField>
+
+    <ParamField path="props.reliabilityType" type='"reliable" | "unreliable"' default='"reliable"'>
+      Controls which Roblox transport channel is used. `"reliable"` guarantees ordered delivery; `"unreliable"` is faster but packets may arrive out of order or not at all. Use `"unreliable"` for high-frequency positional updates where dropped frames are acceptable.
+    </ParamField>
+
+    <ParamField path="props.callbackBehavior" type="table">
+      Reserved configuration table for future callback dispatch control. Currently accepted by the type system but not used by the runtime — the fields below have no effect in the current version.
+
+      <Expandable title="callbackBehavior fields">
+        <ParamField path="props.callbackBehavior.spawnThread" type="boolean">
+          Reserved for controlling whether each callback is spawned in its own thread. Has no effect in the current implementation — all callbacks are always dispatched via a shared thread pool.
+        </ParamField>
+        <ParamField path="props.callbackBehavior.allowMultiple" type="boolean">
+          Reserved for controlling whether multiple listeners can be registered simultaneously. Has no effect in the current implementation — multiple listeners are always allowed.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Return value
+
+A `PacketDef` object. The methods available depend on the run context.
+
+### Server-only methods
+
+<ResponseField name="sendTo(data, player)" type="function">
+  Sends `data` to a single `player`.
+</ResponseField>
+
+<ResponseField name="sendToAll(data)" type="function">
+  Broadcasts `data` to every player currently in the server. Uses a single buffer write, making it more efficient than iterating with `sendTo`.
+</ResponseField>
+
+<ResponseField name="sendToList(data, players)" type="function">
+  Sends `data` to each player in the `players` array.
+</ResponseField>
+
+<ResponseField name="sendToAllExcept(data, except)" type="function">
+  Broadcasts `data` to every player except `except`.
+</ResponseField>
+
+### Client-only methods
+
+<ResponseField name="send(data)" type="function">
+  Sends `data` from the client to the server.
+</ResponseField>
+
+### Shared methods
+
+<ResponseField name="listen(callback) -> () -> ()" type="function">
+  Registers a callback that fires every time the packet arrives. Returns a disconnect function — call it to remove that specific listener.
+
+  The callback signature is `(data: T, player: Player?) -> ()`. On the server, `player` is the sender. On the client, `player` is always `nil`.
+</ResponseField>
+
+<ResponseField name="listenOnce(callback) -> () -> ()" type="function">
+  Same as `listen`, but the callback fires only once and then automatically disconnects. Also returns a disconnect function if you need to cancel it before it fires.
+</ResponseField>
+
+<ResponseField name="disconnectAll()" type="function">
+  Removes every listener registered on this packet. Useful for cleanup when a system shuts down.
+</ResponseField>
+
+<ResponseField name="wait() -> T" type="function">
+  Yields the current thread until the next packet arrives, then returns the data. Implemented with a one-shot listener internally.
+</ResponseField>
+
+## Example
+
+```lua
+-- Shared/Network.luau (ModuleScript)
+local ByteNetMax = require(path.to.ByteNetMax)
+
+return ByteNetMax.defineNamespace("Combat", function()
+    return {
+        packets = {
+            DealDamage = ByteNetMax.definePacket({
+                value = ByteNetMax.struct({
+                    targetId = ByteNetMax.uint16,
+                    amount   = ByteNetMax.float32,
+                }),
+                reliabilityType = "reliable",
+            }),
+        },
+    }
+end)
+```
+
+```lua
+-- Server Script
+local Network = require(path.to.Network)
+
+local disconnect = Network.packets.DealDamage.listen(function(data, player)
+    print(player.Name, "dealt", data.amount, "damage to target", data.targetId)
+end)
+
+-- Later, remove just this listener:
+-- disconnect()
+```
+
+```lua
+-- LocalScript
+local Network = require(path.to.Network)
+
+Network.packets.DealDamage.send({
+    targetId = 42,
+    amount   = 15.5,
+})
+```
+
+<Warning>
+  `sendTo`, `sendToAll`, `sendToList`, and `sendToAllExcept` are **server-only**. Calling any of them from a LocalScript throws an error. Likewise, `send` is **client-only** and will error if called from a server Script. Always check which context your code runs in if a Script is shared.
+</Warning>
+
+<Note>
+  ByteNet Max applies a server-side rate limit to incoming client data. By default, each client is allowed up to **8,192 bytes per second**. Packets that exceed this budget are silently dropped and a warning is printed to the output. This limit is set via the `MAX_BUFFER_SIZE` attribute on the ByteNet Max module instance.
+</Note>
